@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Multiverso Marvel</title>
+<meta name="theme-color" content="#070814">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Multiverso">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="claude:search" content="Tracker interattivo dell'universo Marvel a forma di mappa della metropolitana su sfondo galattico: il tempo scorre da sinistra a destra, ogni universo (MCU, X-Men, Spider-Man e titoli collegati) è un binario e ogni film o stagione è una fermata. Si trascina, si zooma e si tocca una fermata per la scheda senza spoiler; ci sono anche lista con spunte visto, progressi e spiegazioni. Pensato per iPhone.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: un atlante notturno del multiverso, preciso e calmo; niente effetti da cartellone.
+   IDEA: la mappa di una rete di metropolitane cosmiche: ogni universo è una linea colorata che corre in parallelo.
+   PICTURE: la linea del tempo stessa, con le corsie luminose a sinistra e le fermate (i titoli) a destra.
+   COLOUR and TYPE: blu notte profondo, oro per l'MCU, un colore per universo; Barlow Condensed per i titoli, Barlow per il testo.
+   LAYOUT: intestazione fissa con filtri, contenuto a scorrimento, barra di navigazione in basso come un'app iPhone. */
+:root{color-scheme:dark;--bg:#070814;--bg2:#0e1124;--card:#141833;--card2:#1b2042;--line:#2a3060;--ink:#ece9f6;--mut:#9aa0c3;--dim:#646a93;--gold:#f2b84b;--warn:#ffd23f;--safeT:env(safe-area-inset-top);--safeB:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;min-height:100vh;
+ background:radial-gradient(1200px 600px at 85% -10%,#2a1f5c55,transparent 60%),radial-gradient(900px 500px at -10% 40%,#0f3a5a44,transparent 60%),
+ radial-gradient(1px 1px at 20% 30%,#fff8,transparent),radial-gradient(1px 1px at 70% 60%,#fff6,transparent),radial-gradient(1px 1px at 40% 80%,#fff5,transparent),radial-gradient(1px 1px at 90% 15%,#fff7,transparent),var(--bg);background-attachment:fixed}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:6px}
+a{color:#9cc3ff}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;padding:calc(var(--safeT) + 10px) 14px 8px;background:linear-gradient(#070814f2 70%,#070814d0);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid #ffffff10}
+.bar{display:flex;align-items:center;gap:8px}
+.bar h1{font-size:26px;letter-spacing:.2px;flex:1}
+.bar h1 small{display:block;font:500 12px Barlow,sans-serif;color:var(--mut);letter-spacing:0;margin-top:2px}
+.ib{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#ffffff0d;border:1px solid #ffffff14}
+.ib[aria-pressed=true]{background:#f2b84b22;border-color:#f2b84b88;color:var(--gold)}
+.seg{display:flex;background:#ffffff0d;border:1px solid #ffffff14;border-radius:12px;padding:3px;height:44px}
+.seg button{padding:0 10px;border-radius:9px;font-size:13px;font-weight:600;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--card2);color:var(--ink)}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-top:8px;scrollbar-width:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:34px;padding:0 13px;border-radius:17px;border:1px solid #ffffff1c;font-size:14px;font-weight:500;color:var(--mut);background:#ffffff08}
+.chip[aria-pressed=true]{color:#0b0c18;background:var(--ink);border-color:var(--ink)}
+.search{display:none;margin-top:8px}
+.search.on{display:block}
+.search input{width:100%;height:44px;border-radius:12px;border:1px solid #ffffff22;background:#0e1124;color:var(--ink);font:16px Barlow,sans-serif;padding:0 14px}
+main{padding:6px 0 calc(84px + var(--safeB))}
+.view{display:none}.view.on{display:block}
+.empty{padding:40px 20px;text-align:center;color:var(--mut)}
+</style>
+<header class="top">
+ <div class="bar">
+  <h1>Multiverso Marvel<small id="sub">Caricamento…</small></h1>
+  <button class="ib" id="bSearch" aria-label="Cerca" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
+  <button class="ib" id="bSpoil" aria-label="Mostra spoiler sulla linea" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" id="eyeIc"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/><path id="eyeSlash" d="M4 20 20 4"/></svg></button>
+ </div>
+ <div class="search" id="searchRow"><input id="q" type="search" placeholder="Cerca un titolo (italiano o originale)" autocomplete="off"></div>
+ <div class="chips" id="chips" role="toolbar" aria-label="Filtri"></div>
+</header>
+
+<style>
+.stars{letter-spacing:1px;font-size:11px;color:#ffffff30;white-space:nowrap}
+.stars b{color:var(--gold);font-weight:400}
+.bang{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--warn);color:#1a1400;font:700 12px Barlow,sans-serif;vertical-align:middle}
+.map{overflow:hidden}
+body.mapon{overflow:hidden;overscroll-behavior:none}
+.map.on{position:fixed;left:0;right:0;top:var(--hh,120px);bottom:var(--nh,64px);z-index:5}
+.map canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+#map{touch-action:none;cursor:grab}
+#map:active{cursor:grabbing}
+#stars{background:radial-gradient(700px 900px at 85% 15%,#3a2a7a55,transparent 65%),radial-gradient(600px 700px at 0% 80%,#0f4a6a55,transparent 65%),radial-gradient(400px 500px at 50% 50%,#5a1f4a22,transparent 70%),#060712}
+#scrub{left:auto!important;right:0;width:26px!important;touch-action:none;border-left:1px solid #ffffff14;background:#070814cc}
+.mctl{position:absolute;z-index:2;display:flex;gap:8px}
+.mctl.tl{right:32px;top:2px}
+.mctl.tl .seg{height:26px;padding:2px;border-radius:9px}.mctl.tl .seg button{font-size:12px;padding:0 8px;border-radius:7px}
+.mctl.br{right:36px;bottom:14px;flex-direction:column}
+.mctl .ib{background:#0e1124e0;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font:600 22px Barlow,sans-serif}
+.mctl .seg{background:#0e1124e0;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.vall{position:absolute;z-index:2;left:54px;bottom:14px;height:44px;padding:0 14px;border-radius:22px;display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;background:#0e1124e0;border:1px solid #ffffff22;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.mres{position:absolute;z-index:3;left:54px;right:36px;top:40px;display:none;flex-direction:column;gap:6px;max-height:50%;overflow-y:auto}
+.mres.on{display:flex}
+.mres button{text-align:left;padding:10px 12px;border-radius:12px;background:#141833f0;border:1px solid #ffffff1c;font-size:15px}
+.mres button small{color:var(--mut);margin-left:6px}
+.hint{position:absolute;z-index:3;left:50%;bottom:16px;transform:translateX(-50%);background:#141833f0;border:1px solid #ffffff22;border-radius:14px;padding:10px 14px;font-size:14px;color:var(--ink);text-align:center;width:max-content;max-width:calc(100% - 120px);transition:opacity .6s;pointer-events:none}
+.hint.off{opacity:0}
+</style>
+<main>
+<section class="view map" id="v-linea" aria-label="Mappa del multiverso">
+ <canvas id="stars" aria-hidden="true"></canvas>
+ <canvas id="map" role="img" aria-label="Mappa ad albero del multiverso Marvel: il tempo scende dall'alto in basso, l'MCU è il tronco centrale e gli altri universi sono rami. Trascina, pizzica per zoomare, tocca una carta per la scheda. La stessa lista è nella sezione Lista."></canvas>
+ <div class="mctl tl"><div class="seg" role="group" aria-label="Ordine"><button id="oC" aria-pressed="true">Cronologico</button><button id="oR" aria-pressed="false">Uscita</button></div></div>
+ <div class="mctl br"><button class="ib" id="zIn" aria-label="Avvicina">+</button><button class="ib" id="zOut" aria-label="Allontana">−</button><button class="ib" id="toSapere" aria-label="Come si legge la mappa"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17.2v.3"/></svg></button></div>
+ <button class="vall" id="zFit"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Panoramica</button>
+ <div class="mres" id="mres"></div>
+ <div class="hint off" id="hint">Scorri in tutte le direzioni · pizzica per zoomare · tocca una carta</div>
+ <canvas id="scrub" aria-label="Barra laterale per saltare a un'epoca"></canvas>
+</section>
+
+<style>
+.grp{margin:4px 14px 18px}
+.grp h2{font-size:22px;display:flex;align-items:baseline;gap:8px;padding:10px 0 8px;border-bottom:1px solid #ffffff14}
+.grp h2 i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none;align-self:center}
+.grp h2 small{margin-left:auto;font:500 13px Barlow,sans-serif;color:var(--mut)}
+.li{display:flex;align-items:center;gap:10px;border-bottom:1px solid #ffffff0c;min-height:56px}
+.cb{width:44px;height:44px;flex:none;display:grid;place-items:center}
+.cb span{width:24px;height:24px;border-radius:50%;border:2px solid #ffffff40;display:grid;place-items:center}
+.cb[aria-pressed=true] span{background:#3ddc84;border-color:#3ddc84;color:#06210f}
+.cb svg{width:14px;height:14px;stroke-width:3;opacity:0}.cb[aria-pressed=true] svg{opacity:1}
+.lt{flex:1;text-align:left;padding:8px 0}
+.lt>b{display:block;font-weight:600;line-height:1.25}
+.lt>span{font-size:13px;color:var(--mut)}
+.li.done .lt>b{color:var(--mut)}
+.li.up{opacity:.5}
+.sub2{font-size:13px;color:var(--mut);margin:-2px 0 6px}
+</style>
+<section class="view" id="v-lista" aria-label="Lista"><div id="lista"></div></section>
+
+<style>
+.pg{padding:8px 14px}
+.hero{padding:18px;border-radius:18px;background:linear-gradient(150deg,#1d1b45,#101433);border:1px solid #ffffff14;margin-bottom:14px}
+.hero .n{font:700 clamp(44px,14vw,64px)/1 "Barlow Condensed",sans-serif}
+.hero .n small{font-size:.4em;color:var(--mut)}
+.meter{height:10px;border-radius:5px;background:#ffffff12;overflow:hidden;margin:12px 0 8px}
+.meter i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--gold),#ff8a3d)}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.kv div{background:#ffffff0a;border-radius:12px;padding:10px 12px}
+.kv b{display:block;font:700 24px "Barlow Condensed",sans-serif}
+.kv span{font-size:13px;color:var(--mut)}
+.pr{padding:12px 0;border-bottom:1px solid #ffffff10}
+.pr .h{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.pr .h span{color:var(--mut);font-weight:500;font-size:14px;white-space:nowrap}
+.pr .meter{height:6px;margin:8px 0 4px}.pr .meter i{background:var(--c)}
+.pr small{color:var(--mut);font-size:13px}
+.next{display:block;width:100%;text-align:left;padding:14px;border-radius:14px;background:var(--card);border:1px solid #f2b84b55;margin:6px 0 16px}
+.next span{font-size:13px;color:var(--gold)}.next b{display:block;font-size:18px;margin-top:2px}
+.note2{font-size:13px;color:var(--mut);margin-top:16px}
+.bk{margin-top:22px;padding:16px;border-radius:16px;background:#ffffff08;border:1px solid #ffffff14}
+.bk h2{font-size:22px;margin-bottom:4px}.bk p{margin:0 0 10px;font-size:14px;color:var(--mut)}
+.bkb{display:flex;flex-wrap:wrap;gap:8px}
+.bkb button{min-height:44px;padding:0 14px;border-radius:12px;background:var(--card2);border:1px solid #ffffff1c;font-weight:600;font-size:15px}
+.bk textarea{width:100%;min-height:90px;margin-top:10px;border-radius:12px;border:1px solid #ffffff22;background:#0e1124;color:var(--ink);font:16px Barlow,sans-serif;padding:10px;display:none}
+.bk textarea.on{display:block}
+.bkmsg{font-size:14px;color:#3ddc84;margin-top:8px;min-height:1em}
+</style>
+<section class="view" id="v-progressi" aria-label="Progressi"><div class="pg" id="prog"></div></section>
+
+<style>
+.ks{padding:8px 14px}
+.ks details{border-bottom:1px solid #ffffff12}
+.ks summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:56px;font-weight:600;font-size:17px;cursor:pointer}
+.ks summary::-webkit-details-marker{display:none}
+.ks summary:after{content:"+";margin-left:auto;color:var(--mut);font-size:22px;font-weight:400}
+.ks details[open] summary:after{content:"–"}
+.ks .bd{padding:0 0 16px;color:#d6d4e6;font-size:16px}
+.ks .bd p{margin:0 0 10px}
+.ks .bd ul{margin:0 0 10px;padding-left:20px}
+.ks .bd li{margin-bottom:4px}
+.intro{color:var(--mut);font-size:15px;margin:6px 0 8px}
+</style>
+<section class="view" id="v-sapere" aria-label="Da sapere"><div class="ks" id="sapere"></div></section>
+
+<section class="view" id="v-altro" aria-label="Altro Marvel"><div id="altro"></div></section>
+</main>
+
+<style>
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 4px calc(6px + var(--safeB));background:#0a0c1ef2;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid #ffffff14}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:48px;justify-content:center;font-size:11px;color:var(--dim);text-decoration:none}
+.nav a[aria-current=page]{color:var(--gold)}
+.nav svg.i{width:22px;height:22px}
+</style>
+<nav class="nav" aria-label="Sezioni">
+ <a href="#linea"><svg class="i" viewBox="0 0 24 24"><path d="M6 3v18M12 3v18M18 8v13"/><circle cx="6" cy="8" r="1.8"/><circle cx="12" cy="13" r="1.8"/><circle cx="18" cy="16" r="1.8"/></svg>Linea</a>
+ <a href="#lista"><svg class="i" viewBox="0 0 24 24"><path d="m4 7 2 2 3-3M4 15l2 2 3-3M12 8h8M12 16h8"/></svg>Lista</a>
+ <a href="#progressi"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progressi</a>
+ <a href="#da-sapere"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Da sapere</a>
+ <a href="#altro"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 4v5"/></svg>Altro Marvel</a>
+</nav>
+
+<style>
+.scrim{position:fixed;inset:0;z-index:40;background:#000a;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;max-height:88vh;overflow-y:auto;overscroll-behavior:contain;background:#0f1229;border-radius:22px 22px 0 0;border-top:1px solid #ffffff1e;padding:8px 18px calc(24px + var(--safeB));transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);max-width:720px;margin:0 auto}
+.sheet.on{transform:none}
+.grab{width:40px;height:5px;border-radius:3px;background:#ffffff30;margin:4px auto 12px}
+.sx{position:sticky;top:0;float:right;margin:-4px -6px 0 0}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:12px;background:#ffffff0d;color:var(--mut)}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.sheet h2{font-size:32px;margin:10px 0 2px}
+.sheet .og{color:var(--mut);font-size:14px}
+.rate{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.rate>div{background:#ffffff09;border-radius:12px;padding:10px 12px}
+.rate .lb{display:block;font-size:12px;color:var(--mut)}
+.rate .stars{font-size:17px;letter-spacing:2px}
+.qline{height:6px;border-radius:3px;background:#ffffff14;margin-top:8px;overflow:hidden}.qline i{display:block;height:100%;border-radius:3px}
+.qn{font:700 20px "Barlow Condensed",sans-serif}
+.facts{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:4px 0 12px}
+.facts div{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid #ffffff0e;font-size:15px}
+.facts dt{width:118px;flex:none;color:var(--mut);margin:0}.facts dd{margin:0}
+.sheet h3{font-size:19px;margin:16px 0 6px;color:var(--ink)}
+.sheet p{margin:0 0 8px;color:#dcdaea}
+.pre{display:flex;flex-wrap:wrap;gap:6px}
+.pre button{padding:7px 11px;border-radius:10px;background:#ffffff0d;border:1px solid #ffffff18;font-size:14px;text-align:left}
+.pre button.seen{color:var(--mut)}
+.nt{display:flex;gap:10px;padding:10px 12px;border-radius:12px;background:#ffd23f0d;border:1px solid #ffd23f2a;margin-bottom:8px}
+.nt .bang{flex:none;margin-top:2px}
+.nt p{margin:0}
+.eyeb{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:6px 10px;border-radius:9px;background:#ffffff10;font-size:13px;font-weight:600;color:var(--ink)}
+.eyeb svg{width:16px;height:16px}
+.spt{display:none;margin-top:6px;padding:8px 10px;border-radius:9px;background:#ff5d5d14;border-left:3px solid #ff7a7a}
+.spt.on{display:block}
+.mark{width:100%;height:52px;border-radius:14px;margin-top:18px;font-weight:600;font-size:16px;background:var(--ink);color:#0b0c18;display:flex;align-items:center;justify-content:center;gap:8px}
+.mark.on{background:#3ddc8422;color:#3ddc84;border:1px solid #3ddc8466}
+.mark:disabled{background:#ffffff10;color:var(--dim)}
+</style>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="grab"></div><button class="ib sx" id="shX" aria-label="Chiudi"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div id="shB"></div></div>
+
+<script src="titles.js"></script>
+<script>
+{
+const T=window.TITLES||[],A=window.ARCHIVE||[];
+const LANES={
+ "616":{n:"MCU · Terra-616",s:"MCU",c:"#f2b84b"},
+ var:{n:"MCU · Universi alternativi",s:"Varianti",c:"#b48cff"},
+ "828":{n:"MCU · Terra-828 (Fantastici 4)",s:"Terra-828",c:"#4fd1c5"},
+ tv:{n:"Marvel TV · canonicità incerta",s:"Marvel TV",c:"#8fa3bd"},
+ fox:{n:"X-Men · universo Fox",s:"X-Men Fox",c:"#5b9cff"},
+ x97:{n:"X-Men · animazione anni '90",s:"X-Men '97",c:"#8ec5ff"},
+ raimi:{n:"Spider-Man · Raimi (2002–07)",s:"Raimi",c:"#ff5d5d"},
+ webb:{n:"Spider-Man · Webb (2012–14)",s:"Webb",c:"#ff8a5c"},
+ ssu:{n:"Universo Sony (Venom & co.)",s:"Sony",c:"#d9779c"},
+ verse:{n:"Spider-Verse animato",s:"Spider-Verse",c:"#ff6fd8"},
+ blade:{n:"Blade (1998–2004)",s:"Blade",c:"#c9c27a"},
+ dd03:{n:"Daredevil ed Elektra (2003–05)",s:"Daredevil 2003",c:"#e3868d"},
+ f4fox:{n:"Fantastici 4 · Fox (2005–07)",s:"F4 Fox",c:"#e0a96d"}
+};
+const LG={"616":"mcu",var:"mcu","828":"mcu",tv:"tv",fox:"xmen",x97:"xmen",raimi:"spider",webb:"spider",ssu:"spider",verse:"spider",blade:"altri",dd03:"altri",f4fox:"altri"};
+const GROUPS=[
+ {k:"mcu",n:"MCU · Linea principale",c:"#f2b84b",lanes:["616"]},
+ {k:"mcuv",n:"MCU · Altri universi",c:"#b48cff",lanes:["var","828"]},
+ {k:"tv",n:"MCU · Canonicità incerta",c:"#8fa3bd",lanes:["tv"]},
+ {k:"xmen",n:"X-Men",c:"#5b9cff",lanes:["fox","x97"]},
+ {k:"spider",n:"Spider-Man (Sony)",c:"#ff5d5d",lanes:["raimi","webb","ssu","verse"]},
+ {k:"altri",n:"Altri titoli collegati",c:"#c9c27a",lanes:["blade","dd03","f4fox"]}
+];
+const CHIPS=[["all","Tutti"],["mcu","MCU"],["xmen","X-Men"],["spider","Spider-Man"],["altri","Altri collegati"],["ess","Solo ★★★★ e oltre"]];
+const WH={d:"Disney+",s:"Disney+ (film Sony: il catalogo può cambiare)",p:"Prime Video",v:"Varia: noleggio o streaming",c:"Al cinema"};
+const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
+const byId=Object.fromEntries(T.map((t,i)=>(t._i=i,[t.id,t])));
+const archById={};A.forEach(s=>s.items.forEach(it=>archById[it.id]=it));
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ICK='<svg class="i" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const IEYE='<svg class="i" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+
+/* ---- stato ---- */
+const st={order:"c",chip:"all",spoil:false,q:""};
+try{Object.assign(st,JSON.parse(localStorage.getItem("mcu-ui")||"{}"));st.q=""}catch(e){}
+let seen=new Set();try{seen=new Set(JSON.parse(localStorage.getItem("mcu-seen-v1")||"[]"))}catch(e){}
+let syncState="local",col=null;
+const saveUI=()=>{try{localStorage.setItem("mcu-ui",JSON.stringify({order:st.order,chip:st.chip,spoil:st.spoil}))}catch(e){}};
+const saveLocal=()=>{try{localStorage.setItem("mcu-seen-v1",JSON.stringify([...seen]))}catch(e){}};
+
+/* ---- utilità ---- */
+const grp=t=>t.g||LG[t.u];
+const yLabel=y=>{const f=Math.floor(y);return f<0?(-f)+" a.C.":String(f)};
+const relY=t=>t.r.slice(0,4);
+const relTxt=t=>{const [y,m]=t.r.split("-");return MESI[+m-1]+" "+y};
+const isPost=t=>st.order==="c"&&!st.spoil&&(["616","var","tv"].includes(t.u)||t.g==="mcu")&&t.y>2018.9;
+const qCol=q=>"hsl("+Math.round(Math.max(0,Math.min(1,(q-4.2)/(8.6-4.2)))*125)+" 80% 55%)";
+const stars=(n,big)=>'<span class="stars" aria-label="Importanza '+n+' su 5"><b>'+"★".repeat(n)+"</b>"+"★".repeat(5-n)+"</span>";
+const kindTxt=t=>t.k+(t.s?" · S"+t.s:"");
+const dur=t=>{if(!t.m)return"—";const h=Math.floor(t.m/60),mi=t.m%60;const hm=(h?h+" h ":"")+(mi?mi+" min":"");
+ if(t.ep&&t.k!=="Film")return t.ep+(/Cort/.test(t.k)?" corti":" episodi")+" · circa "+hm.trim();return hm.trim()};
+function matchChip(t){
+ if(st.chip==="all")return true;if(st.chip==="ess")return t.st>=4;
+ if(st.chip==="mcu")return grp(t)==="mcu"||grp(t)==="tv";
+ return grp(t)===st.chip||LG[t.u]===st.chip;
+}
+const matchQ=t=>!st.q||(t.t+" "+t.o).toLowerCase().includes(st.q);
+
+/* ---- intestazione ---- */
+function renderChips(){
+ $("#chips").innerHTML=CHIPS.map(([k,n])=>'<button class="chip" data-k="'+k+'" aria-pressed="'+(st.chip===k)+'">'+n+"</button>").join("");
+ $("#oC").setAttribute("aria-pressed",st.order==="c");$("#oR").setAttribute("aria-pressed",st.order==="r");
+ $("#bSpoil").setAttribute("aria-pressed",st.spoil);$("#eyeSlash").style.display=st.spoil?"none":"";
+ $("#bSpoil").setAttribute("aria-label",st.spoil?"Nascondi spoiler sulla linea":"Mostra spoiler sulla linea");
+}
+function renderSub(){
+ const all=T.filter(t=>!t.up),n=all.filter(t=>seen.has(t.id)).length;
+ $("#sub").textContent="Visti "+n+" su "+all.length+(syncState==="sync"?" · salvato nel tuo account":syncState==="wait"?" · sincronizzo…":" · salvato su questo telefono");
+}
+
+/* ---- mappa ad albero del multiverso ---- */
+const FULLK=.6,CW=194,CWD=170,CH=80,GH=28,HP=10,GUT=46,SCR=26,TOPH=30;
+const SIDE=[1,-1,2,-2,3,-3,4,-4,5,-5];
+const ERAS_C=[[-1e9,"Le origini","fino al 1945"],[1946,"Prima degli eroi","1946–2007"],[2008,"Nascono gli eroi","2008–2012"],[2012.5,"Dopo la battaglia di New York","2013–2015"],[2016,"Avengers divisi","2016–2017"],[2018,"La guerra dell'infinito","2018"],[2018.9,"Dopo Endgame","2019–2026",1],[2027,"Verso Doomsday","2027 e oltre"]];
+const ERAS_R=[[-1e9,"Prima dei Marvel Studios","fino al 2007"],[2008,"Fase 1","2008–2012"],[2013.2,"Fase 2","2013–2015"],[2016.3,"Fase 3","2016–2019"],[2019.6,"Fase 4","2021–2022"],[2022.95,"Fase 5","2023–2025"],[2025.5,"Fase 6","dal 2025"]];
+const cv=$("#map"),cx=cv.getContext("2d"),sv=$("#stars"),bx=sv.getContext("2d"),sc=$("#scrub"),scx=sc.getContext("2d");
+let started=false,M={ev:[],lanes:{},col:{},eras:[],xo:[],H:800,x0:-200,x1:200},V={k:1,x:0,y:0},dpr=1,VW=0,VH=0,raf=0,anim=null,hits=[],kMin=.05,starPts=[],pulse=null;
+const relNum=t=>{const [y,m]=t.r.split("-");return +y+(+m-1)/12};
+const colX=u=>M.col[u]*CW;
+function wrap(txt,w,font,ml=2){cx.font=font;const words=txt.split(" "),lines=[];let cur="";
+ for(const wd of words){const tr=cur?cur+" "+wd:wd;if(cx.measureText(tr).width<=w)cur=tr;else{if(cur)lines.push(cur);cur=wd}}if(cur)lines.push(cur);
+ if(lines.length>ml){lines.length=ml;let l=lines[ml-1];while(cx.measureText(l+"…").width>w&&l.length>1)l=l.slice(0,-1);lines[ml-1]=l+"…"}
+ return lines.map(l=>{let s=l;while(cx.measureText(s).width>w&&s.length>1)s=s.slice(0,-1);return s===l?l:s+"…"})}
+function layoutMap(keep){
+ const items=T.filter(matchChip),evs=[],chrono=st.order==="c";
+ const key=t=>chrono?t.y:relNum(t);
+ items.forEach(t=>evs.push({t,u:t.u,y:key(t),gh:0}));
+ if(chrono)items.forEach(t=>(t.rf||[]).forEach(r=>evs.push({t,u:t.u,y:r.y,gh:1,l:r.l,sp:!!r.sp})));
+ evs.sort((a,b)=>a.y-b.y||a.gh-b.gh||a.t._i-b.t._i);
+ const ER=chrono?ERAS_C:ERAS_R,eraOf=y=>{let i=0;ER.forEach((e,j)=>{if(y>=e[0])i=j});return i};
+ const HEAD=112;let gy=60,pv=null,pe=-1,bot=0;const last={},lanes={};
+ evs.forEach(e=>{let adv=0,floor=-1e9;const ei=eraOf(e.y);
+  if(pv!=null){adv=10;const d=e.y-pv;if(d>0)adv+=Math.min(110,32*Math.log2(1+d))}
+  if(ei!==pe){adv+=pe<0?40:30;floor=(pe<0?0:bot)+HEAD;pe=ei}
+  const h=e.gh?GH:CH;e.h=h;e.ei=ei;
+  e.wy=Math.max(gy+adv,(last[e.u]??-1e9)+12,floor);last[e.u]=e.wy+h;gy=e.wy;pv=e.y;bot=Math.max(bot,e.wy+h);
+  const L=lanes[e.u]||(lanes[e.u]={a:e.wy,b:e.wy+h,first:e});L.a=Math.min(L.a,e.wy);L.b=Math.max(L.b,e.wy+h)});
+ /* colonne: l'MCU al centro, gli altri universi come rami ai lati */
+ const order=Object.keys(lanes).sort((a,b)=>a==="616"?-1:b==="616"?1:lanes[a].a-lanes[b].a),col={},used={};
+ order.forEach((u,i)=>{const L=lanes[u];let c=0;
+  if(i>0||u!=="616"){if(i===0)c=0;else{c=SIDE.find(s=>!(used[s]||[]).some(r=>!(L.b+120<r[0]||L.a-120>r[1])));if(c==null)c=SIDE.length}}
+  (used[c]=used[c]||[]).push([L.a,L.b]);col[u]=c});
+ const xo=[];
+ evs.forEach(e=>{if(e.gh)return;(e.t.xo||[]).forEach(o=>{if(col[o.u]==null||o.u===e.u)return;
+  const before=evs.filter(f=>f.u===o.u&&!f.gh&&f.wy<e.wy);if(!before.length)return;const s=before[before.length-1];xo.push({u:o.u,s,e,sp:o.sp})})});
+ const eras=[];ER.forEach((r,i)=>{const es=evs.filter(e=>e.ei===i);if(!es.length)return;eras.push({i,n:r[1],d:r[2],sp:r[3],a:es[0].wy-HEAD+8,b:Math.max(...es.map(e=>e.wy+e.h))+26})});
+ for(let i=1;i<eras.length;i++)eras[i-1].b=eras[i].a;
+ const cols=Object.values(col);
+ cx.font="700 14px Barlow,sans-serif";
+ evs.forEach(e=>{const t=e.t;if(e.gh){cx.font="600 11px Barlow,sans-serif";let g=e.sp&&!st.spoil?"✱ spoiler nascosto":"✱ "+e.l+" · "+t.t;const mw=CWD-48;if(cx.measureText(g).width>mw){while(cx.measureText(g+"…").width>mw)g=g.slice(0,-1);g+="…"}e.lines=[g]}
+  else{const tt=t.t+(t.s?" · S"+t.s:"");e.fs=16;e.lines=wrap(tt,CWD-46,"700 16px 'Barlow Condensed',sans-serif",2);
+   if(e.lines.length===2&&e.lines[1].endsWith("…")){e.fs=14;e.lines=wrap(tt,CWD-40,"700 14px 'Barlow Condensed',sans-serif",3)}}});
+ M={ev:evs,lanes,col,eras,xo,H:gy+CH+120,x0:Math.min(...cols)*CW-CWD,x1:Math.max(...cols)*CW+CWD,chrono};
+ setKMin();if((!keep||!started)&&VW){startView();started=true}clampV();draw();
+}
+const edgeL=()=>M.x0+CWD/2-HP-14,edgeR=()=>M.x1-CWD/2+HP+14;
+function fitK(){return Math.min((VW-GUT-SCR-20)/(edgeR()-edgeL()),(VH-TOPH-24)/M.H)}
+function setKMin(){kMin=Math.max(.02,fitK())}
+function clampV(){V.k=Math.max(kMin,Math.min(2.2,V.k));const k=V.k,aw=VW-SCR,mw=(edgeR()-edgeL())*k,mh=M.H*k;
+ if(mw<=aw-GUT-10)V.x=GUT+(aw-GUT-mw)/2-edgeL()*k;else{const minX=aw-30-edgeR()*k,maxX=GUT+30-edgeL()*k;V.x=Math.min(maxX,Math.max(minX,V.x))}
+ if(mh<=VH-TOPH-10)V.y=TOPH+(VH-TOPH-mh)/2;else{const minY=VH-120-mh,maxY=TOPH+40;V.y=Math.min(maxY,Math.max(minY,V.y))}}
+function startView(){const e=M.ev.find(e=>!e.gh);if(!e)return;V.k=Math.min(1,(VW-GUT-SCR)/(CWD+80));V.x=GUT+14+CWD/2*V.k-colX(e.u)*V.k;V.y=TOPH+40-(e.wy-60)*V.k;clampV()}
+function sizeMap(){const r=cv.getBoundingClientRect();if(!r.width)return;dpr=Math.min(3,window.devicePixelRatio||1);VW=r.width;VH=r.height;
+ for(const c of [cv,sv]){c.width=VW*dpr;c.height=VH*dpr}sc.width=SCR*dpr;sc.height=VH*dpr;
+ starPts=[];let s=11;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<300;i++)starPts.push([rnd()*1500,rnd()*1500,rnd()*1.3+.3,rnd()*.6+.2,rnd()<.08]);
+ setKMin();if(!started&&M.ev.length){startView();started=true}clampV();draw()}
+function draw(){if(!raf)raf=requestAnimationFrame(render)}
+function rr(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
+const isSer=t=>/Serie|Miniserie|Corti/.test(t.k);
+function typeIcon(c,ser,x,y,col){c.save();c.strokeStyle=col;c.fillStyle=col;c.lineWidth=1.5;
+ if(ser){rr(c,x,y+2,13,9,2);c.stroke();c.beginPath();c.moveTo(x+4,y);c.lineTo(x+6.5,y+2);c.lineTo(x+9,y);c.stroke();c.fillRect(x+4,y+12,5,1.5)}
+ else{rr(c,x,y+1,13,11,1.5);c.stroke();for(let i=0;i<3;i++){c.fillRect(x+1.6,y+2.8+i*3,1.4,1.4);c.fillRect(x+10,y+2.8+i*3,1.4,1.4)}c.fillRect(x+4.2,y+4,4.6,5)}
+ c.restore()}
+function render(){raf=0;if(!VW)return;const c=cx,k=V.k,q=st.q,match=t=>!q||(t.t+" "+t.o).toLowerCase().includes(q);
+ bx.setTransform(dpr,0,0,dpr,0,0);bx.clearRect(0,0,VW,VH);
+ for(const [a,b,r,al,big] of starPts){const x=((a+V.x*.07)%1500+1500)%1500,y=((b+V.y*.07)%1500+1500)%1500;if(x>VW||y>VH)continue;bx.globalAlpha=al;bx.fillStyle=big?"#cfd8ff":"#fff";bx.beginPath();bx.arc(x,y,big?r+.6:r,0,7);bx.fill()}
+ bx.globalAlpha=1;
+ c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,VW,VH);hits=[];
+ const sy=wy=>wy*k+V.y,sx=wx=>wx*k+V.x;
+ /* fasce delle epoche */
+ const eraRects=[],eraLab=[];
+ M.eras.forEach((e,i)=>{const a=sy(e.a),b=sy(e.b);if(b<0||a>VH)return;c.fillStyle=i%2?"#ffffff06":"#00000000";c.fillRect(0,a,VW,b-a);
+  c.strokeStyle="#ffffff1a";c.lineWidth=1;c.beginPath();c.moveTo(0,a);c.lineTo(VW,a);c.stroke();
+  const big=b-a>70&&k>=.45;if(a>TOPH-4&&a<VH&&b-a>22){const sub=big&&k>=.95;eraLab.push([e,a,big,sub]);c.font="700 "+(big?22:15)+"px 'Barlow Condensed',sans-serif";eraRects.push([GUT+4,a+2,c.measureText(e.n).width+8,sub?50:big?32:20])}});
+ c.setTransform(dpr*k,0,0,dpr*k,dpr*V.x,dpr*V.y);
+ /* aloni degli universi: ogni universo ha il suo sfondo colorato con il nome in cima */
+ for(const u in M.lanes){const L=M.lanes[u],x0=colX(u)-CWD/2-HP,w=CWD+2*HP,y0=L.a-46,y1=L.b+16,col=LANES[u].c;
+  if(x0>(VW-V.x)/k||x0+w<-V.x/k||y0>(VH-V.y)/k||y1<-V.y/k)continue;
+  const g=c.createLinearGradient(x0,0,x0+w,0);g.addColorStop(0,col+"10");g.addColorStop(.5,col+"24");g.addColorStop(1,col+"10");
+  c.fillStyle=g;rr(c,x0,y0,w,y1-y0,18);c.fill();c.strokeStyle=col+"55";c.lineWidth=1.2;c.stroke();
+  c.strokeStyle=col;c.globalAlpha=.45;c.lineWidth=2;c.beginPath();c.moveTo(x0+w/2,y0+34);c.lineTo(x0+w/2,y1-10);c.stroke();c.globalAlpha=1;
+  c.font="700 15px 'Barlow Condensed',sans-serif";let nm=LANES[u].n;while(c.measureText(nm).width>w-20&&nm.length>4)nm=nm.slice(0,-2)+"…";
+  c.fillStyle=col;c.fillText(nm,x0+10,y0+21)}
+ /* confini laterali: oltre queste linee non c'è nulla */
+ c.strokeStyle="#c9cde4";c.globalAlpha=.4;c.lineWidth=1.4/k;c.setLineDash([7/k,9/k]);
+ for(const ex of [edgeL(),edgeR()]){c.beginPath();c.moveTo(ex,-200);c.lineTo(ex,M.H+200);c.stroke()}
+ c.setLineDash([]);c.globalAlpha=1;
+ /* incontri tra universi */
+ for(const o of M.xo){if(o.sp&&!st.spoil)continue;const s=o.s,e=o.e,x1=colX(s.u),y1=s.wy+CH,x2=colX(e.u)+(colX(s.u)>colX(e.u)?CWD/2:-CWD/2),y2=e.wy+CH/2;
+  c.strokeStyle=LANES[o.u].c;c.lineWidth=2.5;c.globalAlpha=.75;c.setLineDash(o.sp?[8,6]:[2,6]);c.beginPath();c.moveTo(x1,y1);c.bezierCurveTo(x1,y2,x1+(x2-x1)*.4,y2,x2,y2);c.stroke();c.setLineDash([]);c.globalAlpha=1}
+ /* carte: i film sono carte singole, le serie carte "a pila" con l'icona della TV */
+ const full=k>=FULLK-1e-6,vx0=(-V.x)/k,vx1=(VW-V.x)/k,vy0=(-V.y)/k,vy1=(VH-V.y)/k;
+ const lab=[];
+ for(const e of M.ev){const t=e.t,x=colX(e.u)-CWD/2,y=e.wy;if(x>vx1||x+CWD<vx0||y>vy1||y+e.h<vy0)continue;
+  const col=LANES[e.u].c,sn=seen.has(t.id),m=match(t),ser=isSer(t);c.globalAlpha=m?1:.15;
+  if(e.gh){c.fillStyle="#0b0d20";rr(c,x+12,y,CWD-24,GH,14);c.fill();c.strokeStyle=col;c.setLineDash([3,3]);c.lineWidth=1.2;c.stroke();c.setLineDash([]);
+   if(full){c.font="600 11px Barlow,sans-serif";c.fillStyle=col;c.fillText(e.lines[0],x+22,y+18)}}
+  else{
+   /* serie = pila di carte con angoli morbidi; film = fotogramma di pellicola con i forellini sopra e sotto */
+   const R=ser?16:5,hi=t.st===5&&!t.up&&!sn,edge=t.up?"#7a80a8":hi?"#f2b84b99":col+"40";
+   if(ser){for(const d of [10,5]){c.fillStyle=d===10?"#0c0f26":"#11153a";rr(c,x+d,y+d,CWD,CH,R);c.fill();c.strokeStyle=col+(d===10?"1c":"2c");c.lineWidth=1;c.stroke()}}
+   if(hi){c.shadowColor="#f2b84b88";c.shadowBlur=12}
+   if(t.up)c.fillStyle="#0b0d20";else{const g=c.createLinearGradient(x,y,x+CWD,y+CH);g.addColorStop(0,sn?"#151831":col+"1a");g.addColorStop(.55,sn?"#10132a":"#161b3c");g.addColorStop(1,sn?"#0e1126":"#11152f");c.fillStyle=g}
+   rr(c,x,y,CWD,CH,R);c.fill();c.shadowBlur=0;c.strokeStyle=edge;c.lineWidth=hi?1.6:1;if(t.up)c.setLineDash([4,4]);c.stroke();c.setLineDash([]);
+   if(!ser){c.fillStyle="#05060f";c.globalAlpha*=.85;for(let i=0;i<9;i++){const px=x+9+i*((CWD-24)/8);rr(c,px,y+3,6,4,1);c.fill();rr(c,px,y+CH-8.5,6,4,1);c.fill()}c.globalAlpha=m?1:.15}
+   if(full){c.globalAlpha*=sn?.55:1;c.font="700 "+(e.fs||16)+"px 'Barlow Condensed',sans-serif";c.textAlign="center";
+    const n=e.lines.length,lh=(e.fs||16)+1,ty=y+(n===1?34:n===2?27:22),w0=c.measureText(e.lines[0]).width;
+    c.fillStyle=t.up?"#9aa0c3":"#f4f1fb";e.lines.forEach((l,i)=>c.fillText(l,x+CWD/2+8,ty+i*lh));
+    typeIcon(c,ser,x+CWD/2+8-w0/2-19,ty-11,t.up?"#7a80a8":col);
+    c.font="10px Barlow,sans-serif";const by=y+CH-(ser?11:14);
+    if(t.up){c.fillStyle="#9aa0c3";c.font="500 11px Barlow,sans-serif";c.fillText("In arrivo · "+t.up,x+CWD/2,by)}
+    else{const stx="★★★★★",yr="  ("+relY(t)+")";const sw=c.measureText(stx).width;c.font="500 11px Barlow,sans-serif";const yw=c.measureText(yr).width;c.textAlign="left";
+     const sx0=x+CWD/2-(sw+yw)/2;c.font="10px Barlow,sans-serif";c.fillStyle="#ffffff26";c.fillText(stx,sx0,by);c.fillStyle="#f2b84b";c.fillText("★".repeat(t.st),sx0,by);
+     c.font="500 11px Barlow,sans-serif";c.fillStyle="#9aa0c3";c.fillText(yr,sx0+sw,by)}
+    c.textAlign="left";c.globalAlpha=m?1:.15}
+   if(t.q&&full){c.save();rr(c,x,y,CWD,CH,R);c.clip();c.globalAlpha=(m?1:.15)*(sn?.5:.85);c.fillStyle=qCol(t.q);c.fillRect(x,y+CH-2.5,CWD*t.q/10,2.5);c.restore();c.globalAlpha=m?1:.15}
+   if(sn){c.fillStyle="#3ddc84";c.beginPath();c.arc(x+CWD-12,y+14,8,0,7);c.fill();c.strokeStyle="#06210f";c.lineWidth=2;c.beginPath();c.moveTo(x+CWD-15.5,y+14);c.lineTo(x+CWD-13,y+16.5);c.lineTo(x+CWD-8.5,y+11);c.stroke()}
+   if(pulse&&pulse.id===t.id){const p=(performance.now()-pulse.t)/1800;if(p<1){c.strokeStyle="rgba(255,255,255,"+(1-p)+")";c.lineWidth=3;rr(c,x-6-p*10,y-6-p*10,CWD+12+p*20,CH+12+p*20,16);c.stroke();draw()}else pulse=null}
+   if(!full&&(q?m:(t.st>=5||(t.st>=4&&k>=.22)||(t.st>=3&&k>=.4))))lab.push(e)}
+  c.globalAlpha=1;if(!(e.gh&&e.sp&&!st.spoil))hits.push(e)}
+ c.setTransform(dpr,0,0,dpr,0,0);
+ /* titoli delle epoche */
+ c.textAlign="left";eraLab.forEach(([e,a,big,sub])=>{c.font="700 "+(big?22:15)+"px 'Barlow Condensed',sans-serif";const w=c.measureText(e.n).width;c.fillStyle="#070814d8";rr(c,GUT+2,a+(big?6:2),w+12,big?28:19,8);c.fill();c.fillStyle="#f2b84b";c.fillText(e.n,GUT+8,a+(big?28:17));
+  if(sub){c.font="500 13px Barlow,sans-serif";c.fillStyle="#9aa0c3";c.fillText(e.sp&&!st.spoil?"anni nascosti per evitare spoiler":e.d,GUT+8,a+50)}});
+ /* nomi a zoom ridotto, senza sovrapposizioni */
+ if(!full){const placed=eraRects.map(r=>[r[0],r[1],r[2],r[3]]);lab.sort((a,b)=>b.t.st-a.t.st);c.font="600 12px Barlow,sans-serif";
+  for(const e of lab){const t=e.t,txt=(e.t.t.length>28?e.t.t.slice(0,27)+"…":e.t.t)+(t.s?" S"+t.s:""),w=c.measureText(txt).width+14,cxp=sx(colX(e.u)),cyp=sy(e.wy+CH/2),bx0=cxp-w/2,by0=cyp-11;
+   if(placed.some(p=>!(bx0+w<p[0]||bx0>p[0]+p[2]||by0+22<p[1]||by0>p[1]+(p[3]||22))))continue;placed.push([bx0,by0,w,22]);
+   c.fillStyle="#0b0d20e8";rr(c,bx0,by0,w,22,11);c.fill();c.strokeStyle=LANES[e.u].c;c.lineWidth=1;c.stroke();c.fillStyle=seen.has(t.id)?"#8a8fb5":"#eeebf8";c.fillText(txt,bx0+7,by0+15)}}
+ /* nome dell'universo sempre visibile in cima alla sua colonna */
+ c.save();c.beginPath();c.rect(GUT,0,VW-GUT-SCR,VH);c.clip();
+ if(k>=.3)for(const u in M.lanes){const L=M.lanes[u],xs=(colX(u)-CWD/2-HP)*k+V.x,ws=(CWD+2*HP)*k,ya=(L.a-46)*k+V.y,yb=(L.b+16)*k+V.y;
+  if(ya>TOPH-2||yb<TOPH+60||xs>VW||xs+ws<GUT)continue;c.font="700 13px 'Barlow Condensed',sans-serif";let nm=LANES[u].n;while(c.measureText(nm).width>ws-22&&nm.length>4)nm=nm.slice(0,-2)+"…";
+  const w=c.measureText(nm).width+18,px=xs+(ws-w)/2;c.fillStyle="#070814e8";rr(c,px,TOPH+6,w,22,11);c.fill();c.strokeStyle=LANES[u].c;c.lineWidth=1;c.stroke();c.fillStyle=LANES[u].c;c.fillText(nm,px+9,TOPH+21)}
+ c.restore();
+ /* anni a sinistra */
+ c.fillStyle="#070814b8";c.fillRect(0,0,GUT,VH);c.fillStyle="#ffffff12";c.fillRect(GUT,0,1,VH);
+ c.font="600 13px 'Barlow Condensed',sans-serif";let ly=-99,lt="";
+ for(const e of M.ev){if(e.gh&&!M.chrono)continue;const y=sy(e.wy)+16;if(y<TOPH||y>VH+10)continue;
+  const lb=M.chrono?((!e.gh&&(isPost(e.t)||e.t.up||e.t.id==="doom"))||(e.gh&&e.sp&&!st.spoil)?"":yLabel(e.y)):relY(e.t);if(!lb||lb===lt||y-ly<20)continue;
+  c.fillStyle="#c9cdea";const parts=lb.split(" a.C.");c.fillText(parts[0],6,y);if(parts.length>1){c.font="500 10px Barlow,sans-serif";c.fillStyle="#646a93";c.fillText("a.C.",6,y+11);c.font="600 13px 'Barlow Condensed',sans-serif"}ly=y;lt=lb}
+ /* intestazione fissa: dove sei */
+ const cy=(TOPH+60-V.y)/k,cur=M.eras.find(e=>cy>=e.a&&cy<e.b)||M.eras[0];
+ c.fillStyle="#070814ee";c.fillRect(0,0,VW,TOPH);c.fillStyle="#ffffff14";c.fillRect(0,TOPH,VW,1);
+ if(cur){c.save();c.beginPath();c.rect(0,0,VW-200,TOPH);c.clip();c.font="700 15px 'Barlow Condensed',sans-serif";c.fillStyle="#f2b84b";c.fillText(cur.n,12,20);const w=c.measureText(cur.n).width;c.font="500 12px Barlow,sans-serif";c.fillStyle="#9aa0c3";c.fillText(cur.sp&&!st.spoil?"· anni nascosti":"· "+cur.d,18+w,20);c.restore()}
+ drawScrub()}
+function drawScrub(){const c=scx,H=VH,s=(H-8)/M.H;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,SCR,H);
+ M.eras.forEach((e,i)=>{c.fillStyle=i%2?"#ffffff10":"#ffffff05";c.fillRect(0,4+e.a*s,SCR,(e.b-e.a)*s)});
+ for(const u in M.lanes){const L=M.lanes[u],x=SCR/2+M.col[u]*3.2;c.fillStyle=LANES[u].c;c.globalAlpha=.85;c.fillRect(x-.8,4+L.a*s,1.6,Math.max(2,(L.b-L.a)*s))}
+ c.globalAlpha=1;const y0=4+(TOPH-V.y)/V.k*s,h=(VH-TOPH)/V.k*s;c.strokeStyle="#fff";c.lineWidth=1.5;c.fillStyle="#ffffff1c";rr(c,2,Math.max(2,y0),SCR-4,Math.max(8,Math.min(H-4,h)),5);c.fill();c.stroke()}
+/* movimento */
+let tap=null,lastTap=null,vel={x:0,y:0},lt=0,pinch=null;
+function stopAnim(){if(anim){cancelAnimationFrame(anim);anim=null}}
+function zoomAt(px,py,f){const nk=Math.max(kMin,Math.min(2.2,V.k*f)),g=nk/V.k;V.x=px-(px-V.x)*g;V.y=py-(py-V.y)*g;V.k=nk;clampV();draw()}
+function animTo(k2,x2,y2){stopAnim();const k0=V.k,x0=V.x,y0=V.y,t0=performance.now();
+ const step=n=>{const p=Math.min(1,(n-t0)/480),e=1-Math.pow(1-p,3);V.k=k0+(k2-k0)*e;V.x=x0+(x2-x0)*e;V.y=y0+(y2-y0)*e;render();anim=p<1?requestAnimationFrame(step):null;if(p>=1){clampV();draw()}};anim=requestAnimationFrame(step)}
+function flyTo(id){const e=M.ev.find(e=>e.t.id===id&&!e.gh);if(!e)return;const k2=Math.max(V.k,Math.min(1.1,(VW-GUT-SCR)/(CWD+60)));pulse={id,t:performance.now()+400};
+ animTo(k2,GUT+(VW-GUT-SCR)/2-colX(e.u)*k2,(VH)*.4-(e.wy+CH/2)*k2)}
+/* tocco (iPhone): un dito = muoversi, due dita = zoom. Si legge sempre l'elenco reale delle dita sullo schermo. */
+const rel=t=>{const r=cv.getBoundingClientRect();return {x:t.clientX-r.left,y:t.clientY-r.top}};
+let one=null;
+function inertia(){if(performance.now()-lt<80&&Math.hypot(vel.x,vel.y)>.2){let vx=vel.x*16,vy=vel.y*16;const step=()=>{vx*=.94;vy*=.94;V.x+=vx;V.y+=vy;clampV();render();anim=Math.hypot(vx,vy)>.4?requestAnimationFrame(step):null};anim=requestAnimationFrame(step)}}
+function syncTouches(list){pinch=null;one=null;
+ if(list.length===1){const p=rel(list[0]);one={x:p.x,y:p.y}}
+ else if(list.length>=2){const a=rel(list[0]),b=rel(list[1]);pinch={mx:(a.x+b.x)/2,my:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}}}
+cv.addEventListener("touchstart",e=>{e.preventDefault();stopAnim();
+ if(e.touches.length===1){const p=rel(e.touches[0]);tap={x:p.x,y:p.y,t:performance.now(),m:false};vel={x:0,y:0};lt=performance.now()}else tap=null;
+ syncTouches(e.touches)},{passive:false});
+cv.addEventListener("touchmove",e=>{e.preventDefault();
+ if(e.touches.length===1&&one){const p=rel(e.touches[0]),dx=p.x-one.x,dy=p.y-one.y;V.x+=dx;V.y+=dy;const now=performance.now(),dt=Math.max(1,now-lt);vel={x:dx/dt,y:dy/dt};lt=now;
+  if(tap&&Math.hypot(p.x-tap.x,p.y-tap.y)>8)tap.m=true;one={x:p.x,y:p.y};clampV();draw()}
+ else if(e.touches.length>=2&&pinch){const a=rel(e.touches[0]),b=rel(e.touches[1]),mx=(a.x+b.x)/2,my=(a.y+b.y)/2,d=Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
+  V.x+=mx-pinch.mx;V.y+=my-pinch.my;zoomAt(mx,my,d/pinch.d);pinch={mx,my,d};vel={x:0,y:0}}
+ else syncTouches(e.touches)},{passive:false});
+function touchEnd(e){e.preventDefault();
+ if(e.touches.length===0){if(tap&&!tap.m&&performance.now()-tap.t<400&&e.type==="touchend")handleTap(tap.x,tap.y);else if(one)inertia();tap=null;one=null;pinch=null}
+ else{tap=null;vel={x:0,y:0};syncTouches(e.touches)}}
+cv.addEventListener("touchend",touchEnd,{passive:false});cv.addEventListener("touchcancel",touchEnd,{passive:false});
+["gesturestart","gesturechange","gestureend"].forEach(n=>cv.addEventListener(n,e=>e.preventDefault(),{passive:false}));
+/* mouse (computer): trascina per muoverti, rotellina per scorrere, Ctrl + rotellina o pizzico del trackpad per lo zoom */
+let mdrag=null;
+cv.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse")return;stopAnim();try{cv.setPointerCapture(e.pointerId)}catch(x){}mdrag={x:e.offsetX,y:e.offsetY};tap={x:e.offsetX,y:e.offsetY,t:performance.now(),m:false};vel={x:0,y:0};lt=performance.now()});
+cv.addEventListener("pointermove",e=>{if(e.pointerType!=="mouse"||!mdrag)return;const dx=e.offsetX-mdrag.x,dy=e.offsetY-mdrag.y;V.x+=dx;V.y+=dy;const now=performance.now(),dt=Math.max(1,now-lt);vel={x:dx/dt,y:dy/dt};lt=now;
+ if(tap&&Math.hypot(e.offsetX-tap.x,e.offsetY-tap.y)>6)tap.m=true;mdrag={x:e.offsetX,y:e.offsetY};clampV();draw()});
+function mouseUp(e){if(e.pointerType!=="mouse"||!mdrag)return;mdrag=null;if(tap&&!tap.m&&performance.now()-tap.t<400&&e.type==="pointerup")handleTap(tap.x,tap.y);else inertia();tap=null}
+cv.addEventListener("pointerup",mouseUp);cv.addEventListener("pointercancel",mouseUp);
+cv.addEventListener("wheel",e=>{e.preventDefault();stopAnim();if(e.ctrlKey)zoomAt(e.offsetX,e.offsetY,Math.exp(-e.deltaY*.012));else{V.x-=e.deltaX;V.y-=e.deltaY;clampV();draw()}},{passive:false});
+function handleTap(x,y){const wx=(x-V.x)/V.k,wy=(y-V.y)/V.k;let best=null;
+ for(const e of hits){const x0=colX(e.u)-CWD/2;if(wx>=x0&&wx<=x0+CWD&&wy>=e.wy-4&&wy<=e.wy+e.h+4){best=e;break}}
+ if(best){sheetFor(best.t.id);lastTap=null;return}
+ const now=performance.now();if(lastTap&&now-lastTap.t<320&&Math.hypot(x-lastTap.x,y-lastTap.y)<30){const nk=Math.min(2.2,V.k*2),g=nk/V.k;animTo(nk,x-(x-V.x)*g,y-(y-V.y)*g);lastTap=null}else lastTap={x,y,t:now}}
+function scrubTo(py){const wy=(py-4)/((VH-8)/M.H);V.y=VH/2-wy*V.k;clampV();draw()}
+sc.addEventListener("pointerdown",e=>{stopAnim();try{sc.setPointerCapture(e.pointerId)}catch(x){}scrubTo(e.offsetY)});
+sc.addEventListener("pointermove",e=>{if(sc.hasPointerCapture&&sc.hasPointerCapture(e.pointerId))scrubTo(e.offsetY)});
+$("#zIn").onclick=()=>zoomAt((VW-SCR)/2,VH/2,1.5);$("#zOut").onclick=()=>zoomAt((VW-SCR)/2,VH/2,1/1.5);
+/* Panoramica: lo zoom più lontano in cui si leggono ancora tutti i titoli, centrato su dove sei */
+$("#zFit").onclick=()=>{const cx0=GUT+(VW-GUT-SCR)/2,cy0=TOPH+(VH-TOPH)/2,g=FULLK/V.k;animTo(FULLK,cx0-(cx0-V.x)*g,cy0-(cy0-V.y)*g)};
+new ResizeObserver(sizeMap).observe(cv);
+window._mt={flyTo:id=>flyTo(id),info:()=>[M.x0,M.x1,M.H,kMin,V.k],hit:id=>{const e=M.ev.find(e=>e.t.id===id&&!e.gh);return e&&[colX(e.u)*V.k+V.x,(e.wy+CH/2)*V.k+V.y]}};
+function mapSearch(){const box=$("#mres");if(!st.q){box.classList.remove("on");box.innerHTML="";draw();return}
+ const res=T.filter(t=>matchQ(t)&&M.ev.some(e=>e.t===t&&!e.gh)).slice(0,8);
+ box.innerHTML=res.length?res.map(t=>'<button data-go="'+t.id+'">'+esc(t.t)+(t.s?" · S"+t.s:"")+"<small>"+relY(t)+"</small></button>").join(""):'<button disabled>Nessun titolo sulla mappa con questo nome</button>';
+ box.classList.add("on");draw()}
+function setBars(){const h=document.querySelector(".top").getBoundingClientRect().height,n=document.querySelector(".nav").getBoundingClientRect().height;
+ document.documentElement.style.setProperty("--hh",h+"px");document.documentElement.style.setProperty("--nh",n+"px")}
+new ResizeObserver(setBars).observe(document.querySelector(".top"));
+try{if(!localStorage.getItem("mcu-hint2")){const h=$("#hint");setTimeout(()=>h.classList.remove("off"),700);setTimeout(()=>h.classList.add("off"),5500);localStorage.setItem("mcu-hint2","1")}}catch(e){}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>layoutMap(true));
+
+/* ---- lista ---- */
+function renderList(){
+ let h="";
+ GROUPS.forEach(g=>{
+  const it=T.filter(t=>(g.k==="mcu"?(t.u==="616"||(t.g==="mcu"&&t.u!=="var"&&t.u!=="828")):(t.g?false:g.lanes.includes(t.u)))&&matchQ(t)).sort((a,b)=>st.order==="c"?a.y-b.y||a._i-b._i:a.r.localeCompare(b.r));
+  if(!it.length)return;const rel=it.filter(t=>!t.up),n=rel.filter(t=>seen.has(t.id)).length;
+  h+='<section class="grp"><h2 style="--c:'+g.c+'"><i></i>'+g.n+"<small>"+n+" / "+rel.length+"</small></h2>"+it.map(rowLi).join("")+"</section>";
+ });
+ $("#lista").innerHTML=h||'<p class="empty">Nessun titolo trovato.</p>';
+}
+function rowLi(t){const sn=seen.has(t.id);
+ return '<div class="li'+(sn?" done":"")+(t.up?" up":"")+'">'+(t.up?'<span class="cb"></span>':'<button class="cb" data-tog="'+t.id+'" aria-pressed="'+sn+'" aria-label="Segna '+esc(t.t)+' come visto"><span>'+ICK+"</span></button>")+
+ '<button class="lt" data-id="'+t.id+'"><b>'+esc(t.t)+(t.s?" · S"+t.s:"")+"</b><span>"+(t.up?"In arrivo · "+esc(t.up):esc(t.k)+" ("+relY(t)+") · ")+(t.up?"":stars(t.st))+"</span></button></div>"}
+
+/* ---- progressi ---- */
+function hours(m){const h=Math.round(m/60);return h+" h"}
+function renderProg(){
+ const rel=T.filter(t=>!t.up),sv=rel.filter(t=>seen.has(t.id));
+ const mTot=rel.reduce((a,t)=>a+(t.m||0),0),mSeen=sv.reduce((a,t)=>a+(t.m||0),0),pct=rel.length?Math.round(sv.length/rel.length*100):0;
+ const chr=st.order==="c",pool=T.filter(t=>t.u==="616"&&!t.up&&!seen.has(t.id)).sort(chr?(a,b)=>a.y-b.y:(a,b)=>a.r.localeCompare(b.r)),next=pool.find(t=>t.st>=2)||pool[0],opt=next?pool.slice(0,pool.indexOf(next)):[];
+ const ess=rel.filter(t=>t.st>=4),essS=ess.filter(t=>seen.has(t.id)).length;
+ let h='<div class="hero"><div class="n">'+sv.length+' <small>su '+rel.length+' titoli</small></div><div class="meter"><i style="width:'+pct+'%"></i></div><div style="color:var(--mut);font-size:14px">'+pct+"% della linea del tempo, archivio escluso</div>"+
+ '<div class="kv"><div><b>'+hours(mSeen)+"</b><span>già viste</span></div><div><b>"+hours(mTot-mSeen)+"</b><span>ancora da vedere</span></div><div><b>"+essS+" / "+ess.length+"</b><span>titoli essenziali (★★★★+)</span></div><div><b>"+sv.filter(t=>/Film/.test(t.k)).length+" / "+rel.filter(t=>/Film/.test(t.k)).length+'</b><span>film</span></div></div></div>';
+ if(next)h+='<button class="next" data-id="'+next.id+'"><span>Prossimo nella linea principale, in ordine '+(chr?"cronologico":"di uscita")+'</span><b>'+esc(next.t)+(next.s?" · S"+next.s:"")+"</b>"+(opt.length?'<small style="display:block;margin-top:6px;color:var(--mut);font-size:13px">Prima ci sarebbe'+(opt.length>1?"ro":"")+" anche "+opt.slice(0,3).map(t=>esc(t.t)+(t.s?" · S"+t.s:"")).join(", ")+(opt.length>3?" e altri "+(opt.length-3):"")+", facoltativ"+(opt.length>1?"i":"o")+".</small>":"")+"</button>";
+ h+='<h2 style="font-size:22px;margin:6px 0 2px">Per universo</h2>';
+ GROUPS.forEach(g=>{const it=T.filter(t=>!t.up&&(g.k==="mcu"?(t.u==="616"||t.id==="dw"):(t.id!=="dw"&&g.lanes.includes(t.u))));if(!it.length)return;
+  const s=it.filter(t=>seen.has(t.id)),m=it.reduce((a,t)=>a+(t.m||0),0),ms=s.reduce((a,t)=>a+(t.m||0),0);
+  h+='<div class="pr" style="--c:'+g.c+'"><div class="h">'+g.n+"<span>"+s.length+" / "+it.length+'</span></div><div class="meter"><i style="width:'+(it.length?s.length/it.length*100:0)+'%"></i></div><small>Mancano circa '+hours(m-ms)+"</small></div>"});
+ const ar=Object.keys(archById),as=ar.filter(id=>seen.has(id)).length;
+ h+='<div class="pr" style="--c:#646a93"><div class="h">Altro Marvel (archivio)<span>'+as+" / "+ar.length+'</span></div><div class="meter"><i style="width:'+as/ar.length*100+'%"></i></div></div>';
+ h+='<p class="note2">'+(syncState==="sync"?"Le spunte sono salvate nel tuo account Claude: le ritrovi anche se cambi telefono o browser.":"Le spunte sono salvate su questo telefono.")+" Le ore sono stime basate sulla durata media.</p>";
+ h+='<div class="bk"><h2>Backup delle spunte</h2><p>Copia il backup e tienilo da parte (per esempio in una nota). Ti serve per spostare le spunte da una versione all\'altra o su un altro telefono.</p><div class="bkb"><button id="bkCopy">Copia backup</button>'+(window.claude?"":'<button id="bkDl">Scarica file</button>')+'<button id="bkPaste">Incolla backup</button></div><textarea id="bkTxt" placeholder="Incolla qui il backup e tocca Importa"></textarea><div class="bkb" id="bkImpRow" style="display:none;margin-top:8px"><button id="bkImp">Importa</button></div><div class="bkmsg" id="bkMsg"></div></div>';
+ $("#prog").innerHTML=h;
+}
+
+/* ---- da sapere ---- */
+const SP=(t,s)=>t+' <button class="eyeb" data-sp>'+IEYE+'Mostra spoiler</button><span class="spt">'+s+"</span>";
+const SAPERE=[
+ ["Come si legge la mappa",'<p>La <b>Linea</b> è un albero da esplorare: il tempo scende <b>dall\'alto (il passato) verso il basso (il futuro)</b>. L\'universo principale dell\'MCU è il <b>tronco dorato</b> al centro; gli altri universi (X-Men della Fox, Spider-Man della Sony, Terra-828…) sono <b>rami</b> ai lati. Ogni universo ha il suo <b>alone colorato</b> di sfondo con il nome scritto in cima: tutte le carte dentro lo stesso alone appartengono allo stesso universo. Su un ramo possono stare uno sotto l\'altro universi diversi (per esempio gli Spider-Man di Raimi e poi quelli di Webb): li distingui dall\'alone e dal nome.</p><ul><li><b>Muoviti</b> trascinando con un dito in tutte le direzioni (a destra e a sinistra trovi i rami), <b>zooma</b> pizzicando con due dita o con + e −. Doppio tocco su uno spazio vuoto = avvicina. Il pulsante <b>Panoramica</b> in basso ti porta allo zoom più lontano in cui si leggono ancora tutti i titoli (allontanandoti ancora restano solo i più importanti). Le <b>linee tratteggiate grigie</b> ai lati segnano i confini: oltre non c\'è nulla.</li><li>Le <b>fasce</b> sono le grandi epoche (per esempio "Nascono gli eroi"); in ordine di uscita diventano le <b>Fasi</b> Marvel. In alto c\'è sempre scritto in che epoca sei, a sinistra gli anni.</li><li>La <b>barra a destra</b> è una mini-mappa di tutto l\'albero: toccala o trascinala per saltare a un\'altra epoca.</li><li>Ogni <b>carta</b> è un titolo: nome al centro, stelle e anno di uscita sotto. I <b>film</b> sono fotogrammi di pellicola, con i forellini sopra e sotto e l\'icona della pellicola; le <b>serie</b> (una carta per stagione) sono carte arrotondate a pila, con l\'icona della TV. Toccala per aprire la scheda, dove trovi tutte le spiegazioni.</li><li>La <b>sottile linea colorata</b> in fondo alla carta è il <b>voto</b>: più è lunga, più il titolo è piaciuto (rossa = basso, gialla = medio, verde = alto).</li><li><b>Bordo dorato luminoso</b>: titolo da 5 stelle, indispensabile. <b>Spunta verde</b>: l\'hai già visto. <b>Bordo tratteggiato grigio</b>: non ancora uscito.</li><li><b>✱ in una capsula tratteggiata</b>: un rimando, cioè una parte di quel titolo ambientata in quell\'anno (per esempio il prologo di Thor nel 965 d.C.).</li><li><b>Linee curve tratteggiate</b> tra un ramo e l\'altro: un incontro tra universi. Quelle che svelano la trama restano nascoste finché non attivi l\'occhio; anche i rimandi che sono spoiler hanno già il loro posto, con scritto «spoiler nascosto».</li></ul><p>Da lontano vedi i rami, le epoche e i nomi dei titoli più importanti; avvicinandoti compaiono tutte le carte.</p><p>L\'<b>occhio</b> in alto mostra ciò che è nascosto per non rovinarti la visione: gli anni dopo Endgame, i rimandi e i collegamenti che svelano qualcosa. Nelle schede, ogni spoiler ha il suo occhio da toccare.</p>'],,
+ ["MCU, Saghe e Fasi",'<p><b>MCU</b> sta per Marvel Cinematic Universe: l\'universo condiviso dei film e delle serie dei Marvel Studios, iniziato nel 2008 con Iron Man. I personaggi si incontrano da un titolo all\'altro, come in un grande romanzo a puntate.</p><p>I titoli sono raggruppati in <b>Fasi</b> e le Fasi in <b>Saghe</b>:</p><ul><li><b>Saga dell\'Infinito</b> (Fasi 1–3, 2008–2019): da Iron Man a Spider-Man: Far From Home. Ruota attorno alle sei Gemme dell\'Infinito.</li><li><b>Saga del Multiverso</b> (Fasi 4–6, dal 2021): da WandaVision ad Avengers: Secret Wars (2027). Ruota attorno agli universi paralleli. Avengers: Doomsday è il penultimo grande capitolo.</li></ul>'],
+ ["Il multiverso, in parole semplici",'<p>Immagina infiniti universi paralleli, ognuno con la sua versione della storia: in uno un eroe ha fatto una scelta diversa, in un altro non è mai nato. L\'universo principale dell\'MCU si chiama <b>Terra-616</b>; gli altri hanno numeri diversi (per esempio <b>Terra-828</b>, quella dei Fantastici 4 del 2025).</p><p>Una <b>variante</b> è la versione di un personaggio in un altro universo: stesso nome, vita diversa.</p><p>I titoli che spiegano meglio il concetto sono Loki, Doctor Strange nel Multiverso della Follia, Spider-Man: No Way Home e, fuori dall\'MCU, i due Spider-Verse animati.</p><p>'+SP("Chi controlla il tempo?","In Loki si scopre la TVA, un\'organizzazione che sorveglia la \'linea temporale sacra\' e cancella le linee alternative. È la chiave per capire perché il multiverso si apre.")+"</p>"],
+ ["Le serie Netflix (Daredevil & co.)",'<p>Daredevil, Jessica Jones, Luke Cage, Iron Fist, The Defenders e The Punisher (2015–2019) sono state prodotte dalla vecchia <b>Marvel Television</b>, una società separata dai Marvel Studios. Citavano i film, ma i film non le citavano: per anni non si sapeva se fossero "valide".</p><p>Dal 2021 alcuni personaggi sono tornati in titoli dei Marvel Studios e nel 2024 Marvel le ha inserite ufficialmente nella sua linea temporale. Daredevil: Rinascita (2025) ne è il seguito diretto. Per questo qui stanno nella corsia principale; nella scheda di ognuna trovi la spiegazione.</p><p>'+SP("Dove sono tornati?","Matt Murdock compare in Spider-Man: No Way Home e in She-Hulk; Wilson Fisk (Kingpin) in Hawkeye ed Echo.")+"</p>"],
+ ["Le serie ABC e Hulu (S.H.I.E.L.D. & co.)",'<p>Agents of S.H.I.E.L.D., Agent Carter, Inhumans, Runaways, Cloak & Dagger e Helstrom vengono dalla stessa vecchia Marvel Television. Agent Carter e le prime stagioni di S.H.I.E.L.D. si collegano davvero ai film; poi la serie prende una strada sua e dalla stagione 6 ignora Avengers: Endgame.</p><p>Marvel non le inserisce nel suo ordine ufficiale, quindi le trovi nella <b>corsia grigia "canonicità incerta"</b>: puoi vederle se ti piacciono, ma non servono per capire i film.</p>'],
+ ["Perché X-Men e Fantastici 4 erano altrove",'<p>Negli anni \'90 Marvel era in crisi e vendette i diritti per il cinema di alcuni personaggi: <b>X-Men e Fantastici 4 alla 20th Century Fox</b>, <b>Spider-Man alla Sony</b>. Per questo i film degli X-Men (2000–2020) sono un universo a parte, con una cronologia piena di contraddizioni.</p><p>Nel 2019 Disney ha comprato Fox e i diritti sono tornati ai Marvel Studios. I primi passi: Deadpool & Wolverine (2024) e I Fantastici 4: Gli inizi (2025). Gli attori degli X-Men della Fox sono stati annunciati ufficialmente nel cast di Avengers: Doomsday: per questo la loro corsia converge lì.</p>'],
+ ["Spider-Man: Sony e Marvel",'<p>Sony possiede Spider-Man al cinema. Ha fatto due serie di film tutte sue: quella di <b>Sam Raimi</b> con Tobey Maguire (2002–2007) e quella di <b>Marc Webb</b> con Andrew Garfield (2012–2014).</p><p>Dal 2015 Sony e Marvel hanno un accordo: lo Spider-Man di Tom Holland vive nell\'MCU, ma i suoi film sono coprodotti con Sony (per questo la loro disponibilità in streaming cambia). In parallelo Sony ha creato un suo universo senza Spider-Man (Venom, Morbius, Madame Web, Kraven), ora concluso, e i film d\'animazione Spider-Verse.</p>'],
+ ["Terra-828 e I Fantastici 4: Gli inizi",'<p>Il film del 2025 si svolge in un altro universo: una Terra retro-futuristica, come gli anni \'60 immaginati dalla fantascienza di allora. Marvel lo mette nel suo ordine ufficiale subito dopo Thunderbolts*, perché è lì che "entra" nella storia; qui lo trovi nella sua epoca e nella sua corsia (verde acqua), che corre in parallelo fino ad Avengers: Doomsday.</p>'],
+ ["L\'animazione: cosa conta",'<ul><li><b>Eyes of Wakanda</b> e <b>Io sono Groot</b>: linea principale, ma facoltativi. Lo stesso vale per i corti <b>Irripetibili Marvel</b> (One-Shot) come Team Thor.</li><li><b>What If...?</b>: universi alternativi, ufficialmente parte del multiverso Marvel. Alcune idee tornano più avanti.</li><li><b>Marvel Zombies</b>: seguito di un episodio di What If...?.</li><li><b>Il vostro amichevole Spider-Man di quartiere</b>: universo alternativo, storia a sé.</li><li><b>X-Men \'97</b>: prodotto dai Marvel Studios ma <b>non è MCU</b>: continua la serie animata degli anni \'90.</li></ul>'],
+ ["Attori che cambiano e piani che cambiano",'<ul><li><b>Bruce Banner</b>: Edward Norton ne L\'incredibile Hulk, poi Mark Ruffalo.</li><li><b>James Rhodes</b>: Terrence Howard in Iron Man, poi Don Cheadle.</li><li><b>Thaddeus Ross</b>: William Hurt (scomparso nel 2022), poi Harrison Ford in Brave New World.</li><li><b>T\'Challa</b>: Chadwick Boseman è morto nel 2020; Wakanda Forever ne tiene conto.</li></ul><p>La Saga del Multiverso doveva avere come grande cattivo Kang, interpretato da Jonathan Majors. A dicembre 2023, dopo le sue vicende giudiziarie, Marvel ha interrotto il rapporto con l\'attore: il film previsto (Avengers: The Kang Dynasty) è diventato <b>Avengers: Doomsday</b>, con il Dottor Destino di Robert Downey Jr.</p>'],
+ ["Scene dopo i titoli di coda",'<p>Quasi tutti i film Marvel hanno una o più scene brevi durante o dopo i titoli di coda. Alcune sono battute, altre anticipano film futuri. Nella scheda trovi <b>quante sono</b>, mai cosa succede. Consiglio: aspetta sempre la fine dei titoli.</p>'],
+ ["Dove vederli in Italia",'<p>Quasi tutto è su <b>Disney+</b>, comprese le serie Netflix e i film Fox. I film di Spider-Man sono di Sony: in Italia molti sono su Disney+, ma il catalogo cambia nel tempo. Spider-Noir è su Prime Video. In ogni scheda c\'è un collegamento a JustWatch per controllare in tempo reale. Informazioni verificate a dicembre 2026.</p>'],
+ ["Stelle e voti: da dove vengono",'<p>Le <b>stelle</b> sono una mia valutazione di quanto il titolo pesa sulla storia generale e sul capire le dinamiche dell\'universo: 5 = indispensabile, 1 = facoltativo.</p><p>Il <b>voto da 1 a 10</b> è una media indicativa basata soprattutto sui voti del pubblico (IMDb) e sulla critica, arrotondata. Per i titoli più recenti può ancora cambiare; Doomsday e i titoli in arrivo non hanno voto.</p>'],
+ ["Le spunte e il salvataggio",'<p>Segni un titolo come visto toccando il cerchio nella <b>Lista</b> o il pulsante in fondo alla scheda.</p><ul><li>Nella versione aperta da <b>Claude</b> le spunte si salvano nel tuo account, in modo privato.</li><li>Nella versione <b>app</b> (quella aggiunta alla schermata Home dall\'indirizzo GitHub) restano salvate sul telefono e l\'app funziona anche senza internet.</li></ul><p>In <b>Progressi</b> trovi il <b>Backup delle spunte</b>: copialo ogni tanto in una nota. Con "Incolla backup" le recuperi o le sposti da una versione all\'altra.</p>']
+];
+function renderSapere(){$("#sapere").innerHTML='<p class="intro">Le spiegazioni sui casi particolari, in parole semplici. Gli spoiler sono sempre nascosti dietro l\'occhio.</p>'+SAPERE.map((s,i)=>"<details"+(i===0?" open":"")+"><summary>"+s[0]+'</summary><div class="bd">'+s[1]+"</div></details>").join("")}
+
+/* ---- altro marvel ---- */
+function renderAltro(){
+ let h='<p class="intro" style="padding:8px 14px 0">Tutti gli altri titoli Marvel, senza un collegamento diretto con l\'MCU. Non sono sulla linea del tempo, ma puoi segnarli come visti.</p>';
+ A.forEach(s=>{const it=s.items.filter(matchQ).slice().sort((a,b)=>a.y-b.y);if(!it.length)return;const n=it.filter(x=>seen.has(x.id)).length;
+  h+='<section class="grp"><h2 style="--c:#646a93"><i></i>'+s.sec+"<small>"+n+" / "+it.length+"</small></h2>"+it.map(x=>{const sn=seen.has(x.id);
+   return '<div class="li'+(sn?" done":"")+'"><button class="cb" data-tog="'+x.id+'" aria-pressed="'+sn+'" aria-label="Segna '+esc(x.t)+' come visto"><span>'+ICK+'</span></button><button class="lt" data-arc="'+x.id+'"><b>'+esc(x.t)+"</b><span>"+esc(x.k)+" ("+x.y+") · "+stars(1)+"</span></button></div>"}).join("")+"</section>"});
+ $("#altro").innerHTML=h;
+}
+
+/* ---- scheda ---- */
+let lastFocus=null;
+let openedAt=0;
+function openSheet(html){openedAt=performance.now();lastFocus=document.activeElement;$("#shB").innerHTML=html;$("#sheet").scrollTop=0;$("#sheet").classList.add("on");$("#scrim").classList.add("on");setTimeout(()=>$("#shX").focus(),50)}
+function closeSheet(){$("#sheet").classList.remove("on");$("#scrim").classList.remove("on");if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+function sheetFor(id){const t=byId[id];if(!t)return;const L=LANES[t.u],sn=seen.has(t.id);
+ let h='<span class="pill" style="--c:'+L.c+'"><i></i>'+L.n+'</span> <span class="pill">'+esc(kindTxt(t))+'</span><h2 id="shT">'+esc(t.t)+'</h2><div class="og">'+esc(t.o)+'</div><button class="eyeb" data-go="'+t.id+'" style="margin-top:10px">'+'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/></svg>Mostra sulla mappa</button>';
+ if(!t.up)h+='<div class="rate"><div><span class="lb">Importanza nell\'universo</span>'+stars(t.st)+"</div><div><span class=\"lb\">Voto (indicativo)</span>"+(t.q?'<span class="qn" style="color:'+qCol(t.q)+'">'+t.q.toFixed(1)+'</span><span style="color:var(--mut)"> / 10</span><div class="qline"><i style="width:'+t.q*10+"%;background:"+qCol(t.q)+'"></i></div>':'<span class="qn" style="color:var(--mut)">ancora nessuno</span>')+"</div></div>";
+ const when=t.ws?SP("Nascosta per evitare spoiler.",esc(t.w)):esc(t.w);
+ h+='<dl class="facts"><div><dt>Uscita</dt><dd>'+(t.up?"In arrivo · "+esc(t.up):t.id==="doom"?"16 dicembre 2026 (Italia)":relTxt(t))+"</dd></div><div><dt>Ambientazione</dt><dd>"+when+"</dd></div>"+(t.m?"<div><dt>Durata</dt><dd>"+dur(t)+"</dd></div>":"")+
+  (/Film/.test(t.k)&&!t.up?"<div><dt>Scene dopo i titoli</dt><dd>"+(t.pc==null?"Non ancora nota":t.pc===0?"Nessuna":t.pc)+"</dd></div>":"")+
+  '<div><dt>Dove vederlo</dt><dd>'+WH[t.wh]+'<br><a href="https://www.justwatch.com/it/cerca?q='+encodeURIComponent(t.o)+'" target="_blank" rel="noopener">Controlla su JustWatch</a><br><a href="https://www.themoviedb.org/search?language=it-IT&query='+encodeURIComponent(t.o)+'" target="_blank" rel="noopener">Locandina e trailer (TMDB)</a></dd></div></dl>';
+ h+="<h3>Di cosa parla</h3><p>"+esc(t.p)+"</p>";
+ if(t.c)h+="<h3>Personaggi principali</h3><p>"+esc(t.c)+"</p>";
+ if(t.pre&&t.pre.length)h+='<h3>Da vedere prima</h3><div class="pre">'+t.pre.filter(p=>byId[p]).map(p=>{const x=byId[p];return '<button data-id="'+p+'" class="'+(seen.has(p)?"seen":"")+'">'+(seen.has(p)?"✓ ":"")+esc(x.t)+(x.s?" · S"+x.s:"")+"</button>"}).join("")+"</div>";
+ if(t.n&&t.n.length)h+="<h3>Da sapere</h3>"+t.n.map(n=>'<div class="nt"><span class="bang">!</span><p>'+(n.s?SP(esc(n.t),esc(n.s)):esc(n.t))+"</p></div>").join("");
+ if(t.rf&&t.rf.length)h+="<h3>Compare anche in altri punti della linea</h3>"+t.rf.map(r=>'<div class="nt" style="background:#ffffff08;border-color:#ffffff18"><span style="color:'+L.c+'">✱</span><p>'+(r.sp?SP("Un rimando nascosto per evitare spoiler.",esc(r.l)+": "+yLabel(r.y)):esc(r.l)+": "+yLabel(r.y))+"</p></div>").join("");
+ h+=t.up?'<button class="mark" disabled>Non ancora uscito</button>':'<button class="mark'+(sn?" on":"")+'" data-tog="'+t.id+'" aria-pressed="'+sn+'">'+(sn?ICK+" Visto · tocca per togliere":"Segna come visto")+"</button>";
+ openSheet(h);
+}
+function sheetArc(id){const x=archById[id],sn=seen.has(id);
+ openSheet('<span class="pill">Altro Marvel · non collegato</span> <span class="pill">'+esc(x.k)+'</span><h2 id="shT">'+esc(x.t)+'</h2><div class="og">'+esc(x.o)+" · "+x.y+'</div><div class="rate"><div><span class="lb">Importanza nell\'universo</span>'+stars(1)+"</div><div><span class=\"lb\">Voto</span><span class=\"qn\" style=\"color:var(--mut)\">non indicato</span></div></div><h3>Di cosa si tratta</h3><p>"+esc(x.p)+'</p><p><a href="https://www.justwatch.com/it/cerca?q='+encodeURIComponent(x.o)+'" target="_blank" rel="noopener">Controlla dove vederlo su JustWatch</a></p><button class="mark'+(sn?" on":"")+'" data-tog="'+id+'" data-arcm="1" aria-pressed="'+sn+'">'+(sn?ICK+" Visto · tocca per togliere":"Segna come visto")+"</button>")}
+
+/* ---- salvataggio ---- */
+async function toggle(id){
+ const on=!seen.has(id);on?seen.add(id):seen.delete(id);saveLocal();renderAll();
+ if(col){try{on?await col.doc(id).set({seen:true,at:Date.now()}):await col.doc(id).delete()}catch(e){syncState="local";renderSub()}}
+}
+async function initSync(){
+ if(!window.claude||!window.claude.use)return;
+ syncState="wait";renderSub();
+ const timer=setTimeout(()=>{if(syncState==="wait"){syncState="local";renderSub()}},10000);
+ try{
+  const db=await window.claude.use("db"),user=await window.claude.use("user");
+  if(!db||!user){clearTimeout(timer);syncState="local";renderSub();return}
+  const uid=await user.id();const c=db.collection("data/users/"+uid);const snap=await c.get();clearTimeout(timer);
+  const remote=new Set(snap.docs.filter(d=>d.data().seen).map(d=>d.id));
+  col=c;syncState="sync";
+  if(!snap.metadata||!snap.metadata.fromCache){
+   if(remote.size===0&&seen.size){for(const id of seen){try{await c.doc(id).set({seen:true,at:Date.now()})}catch(e){}}}
+   else{seen=remote;saveLocal()}
+  }else remote.forEach(id=>seen.add(id));
+  renderAll();
+ }catch(e){clearTimeout(timer);syncState="local";renderSub()}
+}
+
+/* ---- navigazione ---- */
+const VIEWS={linea:"v-linea",lista:"v-lista",progressi:"v-progressi","da-sapere":"v-sapere",altro:"v-altro"};
+function route(){closeSheet();const k=VIEWS[location.hash.slice(1)]?location.hash.slice(1):"linea";
+ document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id===VIEWS[k]));
+ document.querySelectorAll(".nav a").forEach(a=>{if(a.getAttribute("href")==="#"+k)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+ $("#chips").style.display=(k==="linea"||k==="lista")?"":"none";document.body.classList.toggle("mapon",k==="linea");window.scrollTo(0,0);setBars();
+}
+let lastLay="";
+function renderAll(){renderChips();renderSub();const lk=st.order+"|"+st.chip;layoutMap(lk===lastLay);lastLay=lk;if(st.q)mapSearch();renderList();renderProg();renderAltro()}
+
+document.addEventListener("click",e=>{
+ const tg=e.target.closest("[data-tog]");if(tg){const id=tg.dataset.tog;toggle(id);if(tg.classList.contains("mark")){const sy=$("#sheet").scrollTop;byId[id]?sheetFor(id):sheetArc(id);$("#sheet").scrollTop=sy}return}
+ const sp=e.target.closest("[data-sp]");if(sp){const s=sp.nextElementSibling;const on=!s.classList.contains("on");s.classList.toggle("on",on);sp.lastChild.textContent=on?"Nascondi spoiler":"Mostra spoiler";return}
+ const go=e.target.closest("[data-go]");if(go){const id=go.dataset.go;closeSheet();$("#mres").classList.remove("on");if(byId[id]&&!matchChip(byId[id])){st.chip="all";saveUI();renderAll()}if(location.hash!=="#linea")location.hash="linea";setTimeout(()=>flyTo(id),80);return}
+ const ar=e.target.closest("[data-arc]");if(ar){sheetArc(ar.dataset.arc);return}
+ const it=e.target.closest("[data-id]");if(it){sheetFor(it.dataset.id);return}
+ const ch=e.target.closest("[data-k]");if(ch){st.chip=ch.dataset.k;saveUI();renderAll();return}
+});
+$("#oC").onclick=()=>{st.order="c";saveUI();renderAll()};
+$("#oR").onclick=()=>{st.order="r";saveUI();renderAll()};
+$("#bSpoil").onclick=()=>{st.spoil=!st.spoil;saveUI();renderAll()};
+$("#bSearch").onclick=()=>{const on=!$("#searchRow").classList.contains("on");$("#searchRow").classList.toggle("on",on);$("#bSearch").setAttribute("aria-pressed",on);if(on)$("#q").focus();else{$("#q").value="";st.q="";renderAll()}};
+$("#q").oninput=e=>{st.q=e.target.value.trim().toLowerCase();mapSearch();renderList();renderAltro()};
+$("#toSapere").onclick=()=>{location.hash="da-sapere"};
+$("#scrim").onclick=()=>{if(performance.now()-openedAt>500)closeSheet()};$("#shX").onclick=closeSheet;
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
+let ty=null;$("#sheet").addEventListener("touchstart",e=>{ty=$("#sheet").scrollTop<=0?e.touches[0].clientY:null},{passive:true});
+$("#sheet").addEventListener("touchend",e=>{if(ty!=null&&e.changedTouches[0].clientY-ty>90)closeSheet();ty=null});
+window.addEventListener("hashchange",route);
+const bkCode=()=>JSON.stringify({app:"multiverso-marvel",v:1,visti:[...seen]});
+const bkSay=t=>{const m=$("#bkMsg");if(m)m.textContent=t};
+document.addEventListener("click",async e=>{
+ const b=e.target.closest("#bkCopy,#bkDl,#bkPaste,#bkImp");if(!b)return;
+ if(b.id==="bkCopy"){try{await navigator.clipboard.writeText(bkCode());bkSay("Backup copiato ("+seen.size+" titoli). Incollalo in una nota per tenerlo al sicuro.")}catch(err){const t=$("#bkTxt");t.value=bkCode();t.classList.add("on");t.select();bkSay("Copia non riuscita: seleziona il testo qui sotto e copialo a mano.")}}
+ if(b.id==="bkDl"){try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([bkCode()],{type:"application/json"}));a.download="multiverso-backup.json";document.body.appendChild(a);a.click();a.remove();bkSay("File di backup scaricato.")}catch(err){bkSay("Qui il download non è permesso: usa Copia backup.")}}
+ if(b.id==="bkPaste"){$("#bkTxt").classList.add("on");$("#bkImpRow").style.display="flex";$("#bkTxt").focus()}
+ if(b.id==="bkImp"){try{const d=JSON.parse($("#bkTxt").value.trim());const ids=(Array.isArray(d)?d:d.visti||[]).filter(id=>byId[id]||archById[id]);
+  if(!ids.length)throw 0;ids.forEach(id=>seen.add(id));saveLocal();
+  if(col)for(const id of ids){try{await col.doc(id).set({seen:true,at:Date.now()})}catch(x){}}
+  renderAll();bkSay("Importati "+ids.length+" titoli.")}catch(err){bkSay("Il testo incollato non è un backup valido.")}}
+});
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")&&!/claude/.test(location.hostname)){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}}
+renderSapere();renderAll();route();initSync();
+}
+</script>
+</body>
+</html>
